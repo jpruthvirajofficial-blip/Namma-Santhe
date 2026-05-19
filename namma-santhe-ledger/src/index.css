@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #E53935;
+  --color-secondary: #FDD835;
+  --color-accent: #1E88E5;
+  --color-surface: #FFFFFF;
+  --color-background: #F5F5F5;
+  
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-zinc-900 antialiased;
+  }
+}
+
+@layer components {
+  .numpad-btn {
+    @apply flex h-16 items-center justify-center rounded-xl bg-white text-2xl font-semibold shadow-sm transition-all active:scale-95 active:bg-zinc-50;
+  }
+  
+  .primary-btn {
+    @apply flex w-full items-center justify-center rounded-xl bg-primary py-4 text-lg font-bold text-white shadow-lg active:scale-[0.98];
+  }
+
+  .secondary-btn {
+    @apply flex w-full items-center justify-center rounded-xl bg-secondary py-4 text-lg font-bold text-zinc-900 shadow-md active:scale-[0.98];
+  }
+
+  .accent-btn {
+    @apply flex w-full items-center justify-center rounded-xl bg-accent py-4 text-lg font-bold text-white shadow-md active:scale-[0.98];
+  }
+
+  .bg-overlay {
+    @apply relative overflow-hidden;
+  }
+  
+  .bg-overlay::before {
+    content: "";
+    @apply absolute inset-0 bg-black/40 z-0;
+  }
+
+  .rural-card {
+    @apply relative overflow-hidden rounded-3xl shadow-xl;
+  }
+}

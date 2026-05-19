@@ -1,0 +1,6 @@
+{
+  "name": "Namma Santhe Ledger",
+  "description": "A simplified digital khata for small vendors to track credits (Udari) and daily profit. Features include 2-step quick entry, payment log, daily summary, and WhatsApp reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

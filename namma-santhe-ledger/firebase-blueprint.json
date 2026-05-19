@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "A customer who owes money or has done transactions.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name of the customer"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number for WhatsApp reminders"
+        },
+        "totalDue": {
+          "type": "number",
+          "description": "Total pending amount (Udari)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the customer was added"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the vendor who added the customer"
+        }
+      },
+      "required": ["name", "phone", "totalDue", "createdAt", "createdBy"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A ledger entry (Credit or Payment).",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the customer"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["credit", "payment"],
+          "description": "Type of transaction"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the transaction occurred"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note"
+        },
+        "vendorId": {
+          "type": "string",
+          "description": "UID of the vendor"
+        }
+      },
+      "required": ["customerId", "amount", "type", "timestamp", "vendorId"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Costs incurred by the vendor (e.g., transport, rent).",
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "number",
+          "description": "Amount spent"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of expense"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the expense occurred"
+        },
+        "vendorId": {
+          "type": "string",
+          "description": "UID of the vendor"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note"
+        }
+      },
+      "required": ["amount", "category", "timestamp", "vendorId"]
+    }
+  },
+  "firestore": {
+    "customers": {
+      "schema": "Customer",
+      "description": "Collection of customers managed by vendors"
+    },
+    "transactions": {
+      "schema": "Transaction",
+      "description": "Collection of all ledger entries"
+    },
+    "expenses": {
+      "schema": "Expense",
+      "description": "Collection of vendor expenses"
+    }
+  }
+}

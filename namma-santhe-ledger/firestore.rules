@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helpers
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Customer Validation
+    function isValidCustomer(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15
+          && data.totalDue is number
+          && data.createdBy == request.auth.uid
+          && data.createdAt is timestamp;
+    }
+
+    // Transaction Validation
+    function isValidTransaction(data) {
+      return data.customerId is string && isValidId(data.customerId)
+          && data.amount is number && data.amount > 0
+          && data.type in ['credit', 'payment']
+          && data.vendorId == request.auth.uid
+          && data.timestamp is timestamp;
+    }
+
+    // Expense Validation
+    function isValidExpense(data) {
+      return data.amount is number && data.amount > 0
+          && data.category is string && data.category.size() > 0 && data.category.size() <= 100
+          && data.vendorId == request.auth.uid
+          && data.timestamp is timestamp
+          && (data.get('note', '') is string && data.get('note', '').size() <= 500);
+    }
+
+    // Customers Collection
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isOwner(existing().createdBy);
+      allow list: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(customerId)
+          && isValidCustomer(incoming()) 
+          && incoming().totalDue == 0
+          && incoming().keys().hasAll(['name', 'phone', 'totalDue', 'createdBy', 'createdAt'])
+          && incoming().keys().size() == 5;
+      
+      allow update: if isSignedIn() && isValidId(customerId) && isOwner(existing().createdBy) && isValidCustomer(incoming())
+          && (
+            // Only totalDue or personal info can be updated
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalDue'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone'])
+          );
+      
+      allow delete: if isSignedIn() && isValidId(customerId) && isOwner(existing().createdBy) && existing().totalDue == 0;
+    }
+
+    // Transactions Collection
+    match /transactions/{transactionId} {
+      allow get: if isSignedIn() && isOwner(existing().vendorId);
+      allow list: if isSignedIn() && resource.data.vendorId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidTransaction(incoming())
+          // Relational check: must exist and be owned by the same vendor
+          && exists(/databases/$(database)/documents/customers/$(incoming().customerId))
+          && get(/databases/$(database)/documents/customers/$(incoming().customerId)).data.createdBy == request.auth.uid;
+      
+      // Transactions are immutable in this ledger system
+      allow update, delete: if false;
+    }
+
+    // Expenses Collection
+    match /expenses/{expenseId} {
+      allow get: if isSignedIn() && isValidId(expenseId) && isOwner(existing().vendorId);
+      allow list: if isSignedIn() && resource.data.vendorId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(expenseId) 
+          && isValidExpense(incoming())
+          && (incoming().keys().hasAll(['amount', 'category', 'timestamp', 'vendorId', 'note']) && incoming().keys().size() == 5);
+          
+      allow update: if isSignedIn() && isValidId(expenseId) && isOwner(existing().vendorId) 
+          && isValidExpense(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'category', 'note', 'timestamp']);
+
+      allow delete: if isSignedIn() && isValidId(expenseId) && isOwner(existing().vendorId);
+    }
+  }
+}
